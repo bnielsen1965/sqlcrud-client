@@ -1,0 +1,43 @@
+{
+  "name": "sqlcrud-client",
+  "version": "1.0.0",
+  "description": "HTTP client library for sqlcrud SQLite REST API",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": {
+      "types": "./types.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./errors": {
+      "types": "./types.d.ts",
+      "import": "./src/errors.js",
+      "default": "./src/errors.js"
+    },
+    "./utils": {
+      "types": "./types.d.ts",
+      "import": "./src/utils.js",
+      "default": "./src/utils.js"
+    }
+  },
+  "files": ["src/", "types.d.ts", "package.json", "README.md"],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": ["sqlcrud", "sqlite", "rest", "client", "crud", "node"],
+  "author": "Bryan Nielsen (@bnielsen1965)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bnielsen1965/sqlcrud-client.git"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.0"
+  },
+  "sideEffects": false
+}
