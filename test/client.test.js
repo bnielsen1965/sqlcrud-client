@@ -320,6 +320,23 @@ describe('searchRecords', () => {
     expect(result.limit).toBe(10);
     expect(result.records).toHaveLength(2);
   });
+
+  it('passes MongoDB-style filter operators through unchanged', async () => {
+    const client = new SqlCrudClient({ baseUrl });
+    mockFetch({ body: { records: [], totalCount: 0, page: 1, limit: 0 } });
+
+    const filter = {
+      price: { $gte: 10, $lte: 100 },
+      status: 'active',
+      rating: { $gt: 4 },
+      name: { $like: 'Widget%' },
+    };
+
+    await client.searchRecords('products', { filter });
+    const bodyArg = globalThis.fetch.mock.calls[0][1].body;
+    const parsed = JSON.parse(bodyArg);
+    expect(parsed.filter).toEqual(filter);
+  });
 });
 
 describe('countRecords', () => {

@@ -103,9 +103,58 @@ new SqlCrudClient(config)
 
 | Option | Type | Description |
 |--------|------|-------------|
-| `filter` | `object` | Field name → value pairs for WHERE clause (AND-combined) |
+| `filter` | `object` | Field criteria for WHERE clause (AND-combined). Supports MongoDB-style operators (see below). |
 | `page` | `number` | Page number (1-based) |
 | `limit` | `number` | Maximum records per page |
+
+**Filter Operators**
+
+Plain values are treated as exact match (`$eq`). For more complex queries, use an object with one or more operators:
+
+| Operator | SQL Equivalent | Description |
+|----------|---------------|-------------|
+| `$eq` | `=` | Equal to |
+| `$ne` | `!=` | Not equal to |
+| `$gt` | `>` | Greater than |
+| `$gte` | `>=` | Greater than or equal |
+| `$lt` | `<` | Less than |
+| `$lte` | `<=` | Less than or equal |
+| `$between` | `BETWEEN ... AND` | Inclusive range (takes `[low, high]` array) |
+| `$like` | `LIKE` | SQL pattern matching (use `%` and `_` wildcards) |
+
+Multiple operators on the same field are combined with `AND`.
+
+```js
+// Exact match (plain value)
+await client.searchRecords('products', { filter: { status: 'active' } });
+
+// Range query
+await client.searchRecords('products', {
+  filter: { price: { $gte: 10, $lte: 100 } }
+});
+
+// Multiple operators on same field
+await client.searchRecords('products', {
+  filter: { price: { $gt: 0, $lt: 50 } }
+});
+
+// BETWEEN shorthand
+await client.searchRecords('products', {
+  filter: { price: { $between: [10, 100] } }
+});
+
+// LIKE pattern
+await client.searchRecords('users', {
+  filter: { name: { $like: 'Alice%' } }
+});
+
+// Combined filters (AND)
+await client.searchRecords('products', {
+  filter: { status: 'active', price: { $gte: 10 }, rating: { $gt: 4 } },
+  page: 1,
+  limit: 20
+});
+```
 
 Returns an object with pagination metadata:
 
