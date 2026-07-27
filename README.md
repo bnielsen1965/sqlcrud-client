@@ -39,6 +39,17 @@ const user = await client.createRecord('users', {
 // Query records
 const activeUsers = await client.queryRecords('users', { active: 1 });
 
+// Search with pagination
+const page1 = await client.searchRecords('users', {
+  filter: { active: 1 },
+  page: 1,
+  limit: 10,
+});
+console.log(page1.records, page1.totalCount);
+
+// Count matching records
+const { count } = await client.countRecords('users', { active: 1 });
+
 // Update a record
 const result = await client.updateRecord('users', { name: 'Alice' }, { email: 'new@example.com' });
 console.log(result.before, result.after);
@@ -80,6 +91,40 @@ new SqlCrudClient(config)
 | `createRecord(model, data)` | `POST /api/record/:model` | Create a new record |
 | `updateRecord(model, criteria, data)` | `PUT /api/record/:model` | Update a record (criteria must match exactly one row) |
 | `deleteRecord(model, criteria)` | `DELETE /api/record/:model` | Delete records matching criteria |
+
+### Search & Count
+
+| Method | HTTP | Description |
+|--------|------|-------------|
+| `searchRecords(model, options?)` | `POST /api/search/:model` | Search with filter and pagination |
+| `countRecords(model, params?)` | `GET /api/record/:model/count` | Count records matching criteria |
+
+**`searchRecords(model, options?)`** — Search records with optional filtering and pagination.
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `filter` | `object` | Field name → value pairs for WHERE clause (AND-combined) |
+| `page` | `number` | Page number (1-based) |
+| `limit` | `number` | Maximum records per page |
+
+Returns an object with pagination metadata:
+
+```js
+{
+  records: [...],      // Array of matching records for the requested page
+  totalCount: 42,      // Total matching records (ignoring pagination)
+  page: 1,             // Current page number
+  limit: 10            // Records per page
+}
+```
+
+**`countRecords(model, params?)`** — Count records matching field criteria.
+
+Returns `{ count: number }`.
+
+```js
+const { count } = await client.countRecords('users', { active: 1 });
+```
 
 ## Error Handling
 
@@ -141,6 +186,7 @@ import { validateSchema, coerceBooleans, FIELD_TYPES } from 'sqlcrud-client/util
 - **Boolean coercion** — `createRecord` and `updateRecord` automatically convert JavaScript booleans to `1`/`0` for SQLite compatibility. On read, the server coerces `0`/`1` back to `true`/`false`, so you always work with native booleans.
 - **JSON field support** — The sqlcrud server automatically serializes objects and arrays to JSON strings on write and deserializes them on read. Send native JavaScript objects and arrays directly — no manual `JSON.stringify`/`JSON.parse` needed.
 - **Composite primary keys** — Schemas may define multiple fields with `primary: true`; the server creates composite primary key constraints automatically.
+- **Pagination** — `searchRecords` supports paginated queries with `page` and `limit` options, returning `totalCount` for building paginated UIs.
 - **Empty query results** — `queryRecords` returns an empty array (`[]`) when no records match, rather than throwing a `SqlCrudNotFoundError`.
 - **Query parameter building** — Record query methods build and encode URL query parameters automatically.
 - **Basic Auth** — Credentials from the constructor are sent as `Authorization: Basic` on every request.

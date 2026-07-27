@@ -33,6 +33,23 @@ export interface UpdateResponse {
   after: RecordData;
 }
 
+export interface SearchOptions {
+  filter?: RecordData;
+  page?: number;
+  limit?: number;
+}
+
+export interface SearchResponse {
+  records: RecordData[];
+  totalCount: number;
+  page: number;
+  limit: number;
+}
+
+export interface CountResponse {
+  count: number;
+}
+
 export type QueryParams = Record<
   string,
   string | number | boolean | null | undefined
@@ -140,4 +157,11 @@ export class SqlCrudClient {
     data: RecordData
   ): Promise<UpdateResponse>;
   deleteRecord(model: string, criteria: QueryParams): Promise<void>;
+
+  // Search & count
+  searchRecords(
+    model: string,
+    options?: SearchOptions
+  ): Promise<SearchResponse>;
+  countRecords(model: string, params?: QueryParams): Promise<CountResponse>;
 }

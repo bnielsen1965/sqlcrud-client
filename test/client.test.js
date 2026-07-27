@@ -252,6 +252,111 @@ describe('deleteRecord', () => {
   });
 });
 
+describe('searchRecords', () => {
+  it('sends POST /api/search/:model with filter and pagination', async () => {
+    const client = new SqlCrudClient({ baseUrl });
+    const response = {
+      records: [{ rowid: 1, name: 'Alice' }],
+      totalCount: 10,
+      page: 1,
+      limit: 5,
+    };
+    mockFetch({ body: response });
+
+    const result = await client.searchRecords('users', {
+      filter: { active: 1 },
+      page: 1,
+      limit: 5,
+    });
+    expect(result).toEqual(response);
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      `${baseUrl}/api/search/users`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ filter: { active: 1 }, page: 1, limit: 5 }),
+        headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
+      })
+    );
+  });
+
+  it('sends POST without options when omitted', async () => {
+    const client = new SqlCrudClient({ baseUrl });
+    const response = { records: [], totalCount: 0, page: 1, limit: 0 };
+    mockFetch({ body: response });
+
+    await client.searchRecords('users');
+    const bodyArg = globalThis.fetch.mock.calls[0][1].body;
+    const parsed = JSON.parse(bodyArg);
+    expect(parsed.filter).toBeUndefined();
+    expect(parsed.page).toBeUndefined();
+    expect(parsed.limit).toBeUndefined();
+  });
+
+  it('sends POST with only filter (no pagination)', async () => {
+    const client = new SqlCrudClient({ baseUrl });
+    mockFetch({ body: { records: [], totalCount: 0, page: 1, limit: 0 } });
+
+    await client.searchRecords('users', { filter: { name: 'Alice' } });
+    const bodyArg = globalThis.fetch.mock.calls[0][1].body;
+    const parsed = JSON.parse(bodyArg);
+    expect(parsed.filter).toEqual({ name: 'Alice' });
+    expect(parsed.page).toBeUndefined();
+    expect(parsed.limit).toBeUndefined();
+  });
+
+  it('returns pagination metadata in response', async () => {
+    const client = new SqlCrudClient({ baseUrl });
+    const response = {
+      records: [{ rowid: 1 }, { rowid: 2 }],
+      totalCount: 42,
+      page: 2,
+      limit: 10,
+    };
+    mockFetch({ body: response });
+
+    const result = await client.searchRecords('users', { page: 2, limit: 10 });
+    expect(result.totalCount).toBe(42);
+    expect(result.page).toBe(2);
+    expect(result.limit).toBe(10);
+    expect(result.records).toHaveLength(2);
+  });
+});
+
+describe('countRecords', () => {
+  it('sends GET /api/record/:model/count with query params', async () => {
+    const client = new SqlCrudClient({ baseUrl });
+    mockFetch({ body: { count: 5 } });
+
+    const result = await client.countRecords('users', { active: 1 });
+    expect(result).toEqual({ count: 5 });
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      `${baseUrl}/api/record/users/count?active=1`,
+      expect.objectContaining({ method: 'GET' })
+    );
+  });
+
+  it('sends GET without query params when params is undefined', async () => {
+    const client = new SqlCrudClient({ baseUrl });
+    mockFetch({ body: { count: 100 } });
+
+    await client.countRecords('users');
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      `${baseUrl}/api/record/users/count`,
+      expect.objectContaining({ method: 'GET' })
+    );
+  });
+
+  it('builds multiple query params', async () => {
+    const client = new SqlCrudClient({ baseUrl });
+    mockFetch({ body: { count: 3 } });
+
+    await client.countRecords('users', { name: 'Alice', active: 1 });
+    const calledUrl = globalThis.fetch.mock.calls[0][0];
+    expect(calledUrl).toContain('name=Alice');
+    expect(calledUrl).toContain('active=1');
+  });
+});
+
 describe('error handling', () => {
   it('throws SqlCrudAuthError on 401', async () => {
     const client = new SqlCrudClient({ baseUrl });

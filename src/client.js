@@ -147,6 +147,38 @@ export class SqlCrudClient {
   }
 
   // ─────────────────────────────────────────────
+  // Search & Count
+  // ─────────────────────────────────────────────
+
+  /**
+   * Search records with filtering and pagination.
+   * @param {string} model - The model name.
+   * @param {object} [options] - Search options.
+   * @param {object} [options.filter] - Field name → value pairs for WHERE clause (AND-combined).
+   * @param {number} [options.page] - Page number (1-based).
+   * @param {number} [options.limit] - Maximum records per page.
+   * @returns {Promise<{records: object[], totalCount: number, page: number, limit: number}>}
+   *          Search results with pagination metadata.
+   */
+  async searchRecords(model, options) {
+    const { filter, page, limit } = options ?? {};
+    return this._request('POST', `/api/search/${model}`, {
+      body: { filter, page, limit },
+    });
+  }
+
+  /**
+   * Count records matching field criteria.
+   * @param {string} model - The model name.
+   * @param {object} [params] - Field name → value pairs for WHERE clause.
+   * @returns {Promise<{count: number}>} Object containing the matching record count.
+   */
+  async countRecords(model, params) {
+    const qs = buildQueryString(params ?? {});
+    return this._request('GET', `/api/record/${model}/count${qs}`);
+  }
+
+  // ─────────────────────────────────────────────
   // Internal Helpers
   // ─────────────────────────────────────────────
 
